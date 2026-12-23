@@ -1009,37 +1009,70 @@
                     }
                 };
 
-                if (defaultUrl) loadUrl(defaultUrl);
-
-                let drag = false, px = 0, py = 0;
-                const start = (x, y) => { drag = true; px = x; py = y; };
-                const move = (x, y) => {
-                    if (!drag) return;
-                    holder.rotation.y += (x - px) * 0.01;
-                    holder.rotation.x += (y - py) * 0.008;
-                    px = x; py = y;
+                // 3D .glb dosyalarını sadece kart ekrana yaklaşınca yükle (ilk açılışı hızlandırır)
+                let modelLoaded = false;
+                const triggerLoad = () => {
+                    if (modelLoaded || !defaultUrl) return;
+                    modelLoaded = true;
+                    loadUrl(defaultUrl);
                 };
-                const end = () => { drag = false; };
+                if (defaultUrl) {
+                    if (typeof IntersectionObserver !== "undefined" && container) {
+                        const obs = new IntersectionObserver((entries) => {
+                            if (entries.some(e => e.isIntersecting)) {
+                                triggerLoad();
+                                obs.disconnect();
+                            }
+                        }, { rootMargin: "300px 0px" });
+                        obs.observe(container);
+                    } else {
+                        triggerLoad();
+                    }
+                }
 
-                canvas.addEventListener("mousedown", (e) => start(e.clientX, e.clientY));
-                window.addEventListener("mouseup", end);
-                window.addEventListener("mousemove", (e) => move(e.clientX, e.clientY));
-                canvas.addEventListener("touchstart", (e) => { if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-                window.addEventListener("touchend", end);
-                window.addEventListener("touchmove", (e) => { if (drag && e.touches.length === 1) move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+                // 3D Model Döndürme (Sürükleme) ve Yakınlaştırma (Zoom) Kontrolleri
+                let isDragging = false, prevX = 0, prevY = 0;
+                const startDrag = (x, y) => { isDragging = true; prevX = x; prevY = y; };
+                const moveDrag = (x, y) => {
+                    if (!isDragging) return;
+                    holder.rotation.y += (x - prevX) * 0.01;
+                    holder.rotation.x += (y - prevY) * 0.01;
+                    prevX = x;
+                    prevY = y;
+                };
+                const stopDrag = () => { isDragging = false; };
+
+                canvas.addEventListener("mousedown", (e) => startDrag(e.clientX, e.clientY));
+                window.addEventListener("mouseup", stopDrag);
+                window.addEventListener("mousemove", (e) => moveDrag(e.clientX, e.clientY));
+
+                canvas.addEventListener("touchstart", (e) => {
+                    if (e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: true });
+                window.addEventListener("touchend", stopDrag);
+                canvas.addEventListener("touchmove", (e) => {
+                    if (e.touches.length === 1) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: true });
+
+                const zoomBy = (delta) => {
+                    camera.position.z = Math.min(12, Math.max(1.8, camera.position.z + delta));
+                };
+                if (zInBtn) zInBtn.addEventListener("click", () => zoomBy(-0.6));
+                if (zOutBtn) zOutBtn.addEventListener("click", () => zoomBy(0.6));
                 canvas.addEventListener("wheel", (e) => {
                     e.preventDefault();
-                    camera.position.z = Math.max(2, Math.min(12, camera.position.z + e.deltaY * 0.004));
+                    zoomBy(e.deltaY * 0.004);
                 }, { passive: false });
-                if (zInBtn) zInBtn.addEventListener("click", () => { camera.position.z = Math.max(2, camera.position.z - 0.7); });
-                if (zOutBtn) zOutBtn.addEventListener("click", () => { camera.position.z = Math.min(12, camera.position.z + 0.7); });
 
                 function animate() {
                     requestAnimationFrame(animate);
                     updateViewerSize();
-                    if (!drag) holder.rotation.y += 0.003;
+                    if (!isDragging) {
+                        holder.rotation.y += 0.003;
+                    }
                     renderer.render(scene, camera);
                 }
+
                 animate();
                 return loadUrl;
             }
@@ -1062,7 +1095,7 @@
                                 </div>
                             </div>
                             <div class="relative w-full h-64 sm:h-80 lg:h-[360px] rounded-2xl bg-[#060608] border border-white/10 overflow-hidden flex items-center justify-center group">
-                                <img id="render-img-${m.id}" src="${m.defaultRender || ""}" alt="Render ${m.id}" class="${m.defaultRender ? "" : "hidden"} w-full h-full object-cover cursor-zoom-in">
+                                <img id="render-img-${m.id}" src="${m.defaultRender || ""}" alt="Render ${m.id}" loading="lazy" decoding="async" class="${m.defaultRender ? "" : "hidden"} w-full h-full object-cover cursor-zoom-in">
                                 <span id="render-text-${m.id}" class="${m.defaultRender ? "hidden" : ""} text-xs text-gray-500 pointer-events-none">Render Görseli</span>
                             </div>
                         </div>
@@ -1138,7 +1171,7 @@
                                 </div>
                             </div>
                             <div class="relative w-full h-64 sm:h-80 lg:h-[360px] rounded-2xl bg-[#060608] border border-white/10 overflow-hidden flex items-center justify-center group">
-                                <img id="ga-render-img-${m.id}" src="${m.defaultRender || ""}" alt="Game Asset Render ${m.id}" class="${m.defaultRender ? "" : "hidden"} w-full h-full object-cover cursor-zoom-in">
+                                <img id="ga-render-img-${m.id}" src="${m.defaultRender || ""}" alt="Game Asset Render ${m.id}" loading="lazy" decoding="async" class="${m.defaultRender ? "" : "hidden"} w-full h-full object-cover cursor-zoom-in">
                                 <span id="ga-render-text-${m.id}" class="${m.defaultRender ? "hidden" : ""} text-xs text-gray-500 pointer-events-none">Render Görseli</span>
                             </div>
                         </div>
@@ -1250,7 +1283,7 @@
                         <div class="flip-card-inner rounded-3xl">
                             <!-- Ön Yüz (Afiş Görseli) -->
                             <div class="flip-face rounded-3xl bg-[#0d0d11] border border-white/10 overflow-hidden shadow-xl">
-                                <img src="${p.src}" alt="${p.title}" class="w-full h-full object-cover">
+                                <img src="${p.src}" alt="${p.title}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                 <button type="button" class="zoom-btn absolute top-4 right-4 w-10 h-10 rounded-full bg-sky-500/95 hover:bg-sky-400 text-slate-950 border border-sky-200/60 shadow-lg shadow-sky-500/35 flex items-center justify-center transition transform hover:scale-105 z-10" title="Büyüt">
                                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
                                         <circle cx="11" cy="11" r="6.5"/>
@@ -1343,7 +1376,7 @@
                         <div class="flip-card-inner rounded-3xl">
                             <!-- Ön Yüz (Karakter Kartı Görseli) -->
                             <div class="flip-face rounded-3xl bg-[#0d0d11] border border-white/10 overflow-hidden shadow-xl">
-                                <img src="${c.src}" alt="${c.name}" class="w-full h-full object-cover" onerror="this.src='${fallback}'">
+                                <img src="${c.src}" alt="${c.name}" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.src='${fallback}'">
                                 <button type="button" class="zoom-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-sky-500/95 hover:bg-sky-400 text-slate-950 border border-sky-200/60 shadow-lg shadow-sky-500/35 flex items-center justify-center transition transform hover:scale-105 z-10" title="Büyüt">
                                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
                                         <circle cx="11" cy="11" r="6.5"/>
