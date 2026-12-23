@@ -1247,6 +1247,10 @@
                     const el = document.createElement("div");
                     el.className = "flip-card aspect-[3/4] cursor-pointer group";
                     el.innerHTML = `
+                        <div class="flip-card-inner rounded-3xl">
+                            <!-- Ön Yüz (Afiş Görseli) -->
+                            <div class="flip-face rounded-3xl bg-[#0d0d11] border border-white/10 overflow-hidden shadow-xl">
+                                <img src="${p.src}" alt="${p.title}" class="w-full h-full object-cover">
                                 <button type="button" class="zoom-btn absolute top-4 right-4 w-10 h-10 rounded-full bg-sky-500/95 hover:bg-sky-400 text-slate-950 border border-sky-200/60 shadow-lg shadow-sky-500/35 flex items-center justify-center transition transform hover:scale-105 z-10" title="Büyüt">
                                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
                                         <circle cx="11" cy="11" r="6.5"/>
@@ -1254,42 +1258,42 @@
                                         <path d="M11 8.5v5M8.5 11h5" stroke-linecap="round"/>
                                     </svg>
                                 </button>
-                                <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between px-3.5 py-2 rounded-2xl bg-black/70 backdrop-blur-md border border-white/10 pointer-events-none">
-                                    <span class="text-xs font-semibold text-white">${p.title}</span>
-                                    <span class="text-[11px] text-sky-300">Bilgi için tıkla ↻</span>
+                                <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between px-4 py-2.5 rounded-2xl bg-black/75 backdrop-blur-md border border-white/10 pointer-events-none">
+                                    <span class="text-sm font-semibold text-white truncate">${p.title}</span>
+                                    <span class="text-[11px] text-sky-400 shrink-0 ml-2">Bilgi için tıkla ↻</span>
                                 </div>
                             </div>
                             <!-- Arka Yüz (Afiş Bilgisi) -->
-                            <div class="flip-face flip-back rounded-3xl bg-[#101016] border border-sky-500/40 p-7 flex flex-col justify-between shadow-[0_0_40px_rgba(56,189,248,0.12)]">
-                                <div>
-                                    <span class="inline-block px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 text-[10px] font-semibold uppercase tracking-widest mb-4">Afiş Detayı</span>
-                                    <h4 class="text-2xl font-semibold text-white mb-2">${p.title}</h4>
-                                    <p class="text-xs text-sky-300/90 mb-5">${p.meta}</p>
+                            <div class="flip-face flip-back rounded-3xl bg-[#0d1016] border border-sky-500/35 p-6 flex flex-col justify-between shadow-[0_0_40px_rgba(56,189,248,0.12)]">
+                                <div class="space-y-4">
+                                    <span class="inline-block px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 text-[10px] font-semibold uppercase tracking-widest">Afiş Tasarımı</span>
+                                    <h4 class="text-xl font-semibold text-white">${p.title}</h4>
+                                    <p class="text-xs text-sky-300/80">${p.meta}</p>
                                     <p class="text-sm text-gray-300 leading-relaxed">${p.desc}</p>
                                 </div>
-                                <div class="pt-4 border-t border-white/10 flex items-center justify-between text-xs text-gray-400">
+                                <div class="pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-gray-400">
                                     <span>Ön yüze dönmek için tıkla</span>
                                     <span class="text-sky-400 text-sm">↺</span>
                                 </div>
                             </div>
                         </div>
                     `;
-                    const pImg = el.querySelector("img");
-                    if (pImg) {
-                        pImg.addEventListener("error", () => {
-                            const nextIdx = Number(pImg.dataset.extIdx || 0) + 1;
-                            if (nextIdx < altExts.length) {
-                                pImg.dataset.extIdx = String(nextIdx);
-                                pImg.src = altExts[nextIdx];
-                            } else if (pImg.src !== p.fallback) {
-                                pImg.src = p.fallback;
+
+                    const imgEl = el.querySelector("img");
+                    if (imgEl) {
+                        let extIdx = 1;
+                        imgEl.addEventListener("error", () => {
+                            if (extIdx < altExts.length) {
+                                imgEl.src = altExts[extIdx++];
+                            } else if (imgEl.src !== p.fallback) {
+                                imgEl.src = p.fallback;
                             }
                         });
                     }
+
                     el.addEventListener("click", (e) => {
                         if (e.target.closest(".zoom-btn")) {
-                            const img = el.querySelector("img");
-                            if (img && img.src) openLightbox(img.src);
+                            if (imgEl && imgEl.src) openLightbox(imgEl.src);
                             return;
                         }
                         el.classList.toggle("is-flipped");
@@ -1301,39 +1305,30 @@
             const charContainer = document.getElementById("character-cards-container");
             const charFilters = document.getElementById("char-filters");
             const charactersData = [
-                // WARRIOR (3)
-                { id: 1, no: "01", name: "Kılıçlı Savaşçı #01", charClass: "Warrior", power: "40.000", culture: "Batı Şövalye", src: "kart arka kısım-03.jpg", desc: "Mavi zırhı ve geniş kılıcıyla ön cephede yüksek hasar veren dengeli savaşçı.", designReason: "Oyuncunun arenada ilk tanışacağı klasik ve güvenilir şövalye arketipini 2D vektörel ve After Effects animasyonuna uygun sade hatlarla sunmak için tasarlandı." },
-                { id: 2, no: "04", name: "Güneş Kalkanı #04", charClass: "Warrior", power: "25.000", culture: "Paladin / Kutsal Şövalye", src: "kart arka kısım-08.jpg", desc: "Çekici ve güneş amblemli kalkanıyla takımını koruyan savunma odaklı savaşçı.", designReason: "Arenada saldırı kadar savunma ve kalkan mekaniğini de görsel olarak vurgulamak için tasarlandı." },
-                { id: 3, no: "12", name: "Kurt Kalkan #12", charClass: "Warrior", power: "40.000", culture: "Kuzey / Ortaçağ", src: "kart arka kısım-15.jpg", desc: "Kurt figürlü ahşap kalkanı ve çelik zırhıyla ağır darbelere dayanıklı arena lideri.", designReason: "Geleneksel kılıç-kalkan dövüş stilini güçlü silüet ve net renk ayrımlarıyla animasyona hazır hale getirmek için tasarlandı." },
-                // WIZARD (4)
-                { id: 4, no: "03", name: "Kristal Asalı Büyücü #03", charClass: "Wizard", power: "40.000", culture: "Arkane / Fantastik", src: "kart arka kısım-01.jpg", desc: "Mavi kristal asası ve iksirleriyle uzaktan yüksek büyü hasarı veren stratejik karakter.", designReason: "Yakın dövüşçülere karşı uzaktan saldırı ve büyü efektlerinin After Effects'te canlandırılabilmesi için tasarlandı." },
-                { id: 5, no: "22", name: "Ay Asalı Büyücü #22", charClass: "Wizard", power: "40.000", culture: "Göksel / Mistisizm", src: "kart arka kısım-31.jpg", desc: "Hilal ve yıldız motifli asasıyla destek ve alan büyülerinde uzmanlaşmış büyücü.", designReason: "Farklı kültürlerin gökyüzü ve astronomi sembollerini şirin ama güçlü bir vektör stiliyle birleştirmek için tasarlandı." },
-                { id: 6, no: "23", name: "Yıldız Kâhini #23", charClass: "Wizard", power: "40.000", culture: "Kozmik / Fantastik", src: "kart arka kısım-33.jpg", desc: "Hilal taçlı ve altın iksirli, rakiplerin hamlesini öngören çevik büyücü.", designReason: "Büyücü sınıfında farklı saç, aksesuar ve poz varyasyonları üreterek kart koleksiyonuna görsel çeşitlilik katmak için tasarlandı." },
-                { id: 7, no: "24", name: "Ozan Büyücü #24", charClass: "Wizard", power: "40.000", culture: "Ortaçağ Ozanı (Bard)", src: "kart arka kısım-41.jpg", desc: "Pan flüt ve lavtasıyla takımına moral ve büyü gücü kazandıran neşeli karakter.", designReason: "Sadece saldırı değil, müzik ve destek temalı bir kültür öğesini strateji arenasına taşımak için tasarlandı." },
-                // CONSPIRATOR (5)
-                { id: 8, no: "02", name: "Zümrüt Suikastçı #02", charClass: "Conspirator", power: "35.000", culture: "Orman / Gölge", src: "kart arka kısım-06.jpg", desc: "Çift hançeri ve yüksek hızıyla rakibin arkasına sızan çevik suikastçı.", designReason: "Hızlı ve sinsi oyun tarzını temsil eden yeşil-altın tonlu vektörel bir suikastçı silüeti oluşturmak için tasarlandı." },
-                { id: 9, no: "05", name: "Çift Hançerli İzci #05", charClass: "Conspirator", power: "20.000", culture: "Sokak / Gezgin", src: "kart arka kısım-05.jpg", desc: "Kısa hançerleriyle düşük maliyetli ama etkili baskınlar yapan genç casus.", designReason: "Strateji oyununda erken tur (düşük güç/maliyet) hamleleri için sade ve okunabilir bir karakter olarak tasarlandı." },
-                { id: 10, no: "16", name: "Gölge Alevi #16", charClass: "Conspirator", power: "40.000", culture: "Karanlık Doğu / Gölge", src: "kart arka kısım-40.jpg", desc: "Siyah alevli bıçakları ve maskesiyle arenada korku salan elit suikastçı.", designReason: "Karanlık element ve sisli bıçak detaylarının After Effects'te parçacık efektleriyle parlaması için tasarlandı." },
-                { id: 11, no: "18", name: "Gece Ninjası #18", charClass: "Conspirator", power: "35.000", culture: "Japon / Ninja", src: "kart arka kısım-38.jpg", desc: "Kukuletalı zırhı, katanası ve sırtındaki baltasıyla gizli saldırı ustası.", designReason: "Uzak Doğu dövüş kültürünü vektörel katmanlarla parçalayıp eklem animasyonuna uygun hale getirmek için tasarlandı." },
-                { id: 12, no: "19", name: "İksirli Hırsız #19", charClass: "Conspirator", power: "40.000", culture: "Ortaçağ / Maceracı", src: "kart arka kısım-36.jpg", desc: "Farklı renkli bıçakları ve iksirleriyle taktiksel tuzaklar kuran kurnaz savaşçı.", designReason: "Zehir ve iksir mekaniklerini renkli ve dikkat çekici vektör detaylarıyla göstermek için tasarlandı." },
-                // VIKING (3)
-                { id: 13, no: "13", name: "Orman Vikingi #13", charClass: "Viking", power: "30.000", culture: "İskandinav / Viking", src: "kart arka kısım-28.jpg", desc: "Sarı sakalı, kürk omuzluğu ve baltasıyla dayanıklı kuzey savaşçısı.", designReason: "Kuzey mitolojisi ve kürk/ahşap dokusunu temiz 2D çizgilerle karakter kartı formatına uyarlamak için tasarlandı." },
-                { id: 14, no: "14", name: "Boynuzlu Viking #14", charClass: "Viking", power: "40.000", culture: "İskandinav / Viking", src: "kart arka kısım-25.jpg", desc: "Kuzgun figürlü kalkanı ve ağır baltasıyla cephe yaran güçlü lider.", designReason: "Klasik Viking imajını güçlü miğfer ve kalkan sembolüyle kartın ilk bakışta tanınmasını sağlamak için tasarlandı." },
-                { id: 15, no: "15", name: "Buzul Vikingi #15", charClass: "Viking", power: "35.000", culture: "İskandinav / Viking", src: "kart arka kısım-30.jpg", desc: "Soğuk iksirleri ve keskin baltasıyla kuzey rüzgârlarını taşıyan savaşçı.", designReason: "Aynı kültür içinde renk ve silah varyasyonlarıyla seri bütünlüğünü korumak için tasarlandı." },
-                // COMBAT (2)
-                { id: 16, no: "06", name: "Bandajlı Dövüşçü #06", charClass: "Combat", power: "25.000", culture: "Uzak Doğu / Dövüş Sanatları", src: "kart arka kısım-11.jpg", desc: "Çıplak yumrukları ve iksiriyle yakın mesafede seri kombolar yapan dövüşçü.", designReason: "Silahsız yakın dövüş animasyonlarının (yumruk/tekme) After Effects'te akıcı görünmesi için tasarlandı." },
-                { id: 17, no: "09", name: "İksir Ustası Dövüşçü #09", charClass: "Combat", power: "25.000", culture: "Dövüş Sanatları / Simya", src: "kart arka kısım-13.jpg", desc: "Yeşil güç iksiriyle dayanıklılığını artıran çevik yakın dövüşçü.", designReason: "Koyu bordo ve altın renk kontrastıyla arenada enerji ve hareket hissini güçlendirmek için tasarlandı." },
-                // ARCHER (2)
-                { id: 18, no: "10", name: "Orman Okçusu #10", charClass: "Archer", power: "30.000", culture: "Doğa / Elf-Avcı", src: "kart arka kısım-18.jpg", desc: "Yeşil pelerini ve uzun yayıyla uzaktan isabetli atışlar yapan keskin nişancı.", designReason: "Doğa temalı kadın okçu figürünü, yay-ok çekiş animasyonuna uygun ayrık kol katmanlarıyla tasarlamak için oluşturuldu." },
-                { id: 19, no: "11", name: "Kızıl Okçu #11", charClass: "Archer", power: "30.000", culture: "Avcı / Ortaçağ", src: "kart arka kısım-23.jpg", desc: "Kırmızı pelerini ve ateşli iksiriyle hızlı ok yağmuru başlatan gezgin.", designReason: "Sıcak kırmızı paletle soğuk yeşil okçunun karşısında dengeli bir rakip kontrastı yaratmak için tasarlandı." },
-                // TOURING (2)
-                { id: 20, no: "07", name: "Mızraklı İzci #07", charClass: "Touring", power: "30.000", culture: "Kabile / Avcı", src: "kart arka kısım-21.jpg", desc: "Uzun mızrağı ve yaprak zırhıyla çevik keşif ve dürtme saldırıları yapan savaşçı.", designReason: "Farklı coğrafyalardan gelen kabile/avcı kültürünü temsilen özgün bir mızraklı karakter olarak tasarlandı." },
-                { id: 21, no: "08", name: "Gürzlü Gezgin #08", charClass: "Touring", power: "40.000", culture: "Savaşçı Gezgin", src: "kart arka kısım-16.jpg", desc: "Dev dikenli gürzü ve çift iksiriyle ağır zırhları parçalayan gezgin savaşçı.", designReason: "Standart kılıç ve okların dışına çıkarak farklı bir silah (gürz) mekaniğini kart serisine katmak için tasarlandı." },
-                // SAMURAI (2)
-                { id: 22, no: "20", name: "Gümüş Samuray #20", charClass: "Samurai", power: "30.000", culture: "Japon / Samuray", src: "kart arka kısım-43.jpg", desc: "Geleneksel beyaz-gümüş zırhı ve katanasıyla disiplinli savunma ve karşı saldırı ustası.", designReason: "Japon samuray zırhının katmanlı yapısını sadeleştirip vektörel illüstrasyon olarak yorumlamak için tasarlandı." },
-                { id: 23, no: "21", name: "Kızıl Samuray #21", charClass: "Samurai", power: "30.000", culture: "Japon / Samuray", src: "kart arka kısım-48.jpg", desc: "Kırmızı-altın zırhı ve keskin kılıcıyla onurlu düelloların korkulan ismi.", designReason: "Gümüş samurayın ateşli/saldırgan ikizini yaratarak arenadaki düello hikâyesini güçlendirmek için tasarlandı." },
-                // DEATH (1)
-                { id: 24, no: "17", name: "Karanlık Azrail #17", charClass: "Death", power: "40.000", culture: "Mitoloji / Karanlık", src: "kart arka kısım-26.jpg", desc: "Kurukafa detaylı tırpanı ve mor enerjisiyle arenanın en gizemli ve yüksek güçlü karakteri.", designReason: "Diğer tüm kültürlerin üstünde bir 'Boss' / efsanevi kart hissi vererek koleksiyonun zirvesini oluşturmak için tasarlandı." }
+                { no: "01", name: "Arcane Mage #01", charClass: "Wizard", culture: "Avrupa", power: "40", src: "kart arka kısım-01.png", desc: "Büyü asası ve rune enerjisiyle arenada üstünlük kuran strateji karakteri.", designReason: "2D vektörel katmanlı yapı ile After Effects animasyonuna hazır." },
+                { no: "03", name: "Blade Knight #03", charClass: "Warrior", culture: "Avrupa", power: "40", src: "kart arka kısım-03.png", desc: "Mavi zırhlı yakın dövüş savaşçısı.", designReason: "Yüksek kontrastlı silüet ve net renk hiyerarşisi için tasarlandı." },
+                { no: "05", name: "Scout Fighter #05", charClass: "Warrior", culture: "Avrupa", power: "20", src: "kart arka kısım-05.png", desc: "Hızlı ve çevik genç savaşçı.", designReason: "Başlangıç seviyesi denge kartı." },
+                { no: "06", name: "Shadow Rogue #06", charClass: "Conspirator", culture: "Avrupa", power: "35", src: "kart arka kısım-06.png", desc: "Zehirli hançer kullanan gizli ajan.", designReason: "Yeşil renk paletiyle gizlilik temasını vurgular." },
+                { no: "08", name: "Paladin Guard #08", charClass: "Warrior", culture: "Avrupa", power: "25", src: "kart arka kısım-08.png", desc: "Kalkan ve çekiç kullanan savunmacı.", designReason: "Savunma odaklı takım dizilimi için geliştirildi." },
+                { no: "11", name: "Monk Striker #11", charClass: "Combat", culture: "Uzak Doğu", power: "25", src: "kart arka kısım-11.png", desc: "Dövüş sanatları ustası.", designReason: "Dinamik poz ve kültürel çeşitlilik için eklendi." },
+                { no: "13", name: "Iron Fist #13", charClass: "Combat", culture: "Uzak Doğu", power: "30", src: "kart arka kısım-13.png", desc: "Yakın menzil enerji dövüşçüsü.", designReason: "Sıcak kırmızı-altın paletiyle güçlü odak sağlar." },
+                { no: "15", name: "Silver Knight #15", charClass: "Warrior", culture: "Avrupa", power: "40", src: "kart arka kısım-15.png", desc: "Kılıç ustası zırhlı şövalye.", designReason: "Klasik fantastik strateji estetiği sunar." },
+                { no: "16", name: "Trail Warden #16", charClass: "Touring", culture: "Kuzey", power: "40", src: "kart arka kısım-16.png", desc: "Gürz kullanan keşif savaşçısı.", designReason: "Doğal toprak tonlarıyla dengeli görsellik." },
+                { no: "18", name: "Forest Archer #18", charClass: "Archer", culture: "Avrupa", power: "30", src: "kart arka kısım-18.png", desc: "Orman okçusu ve iz sürücü.", designReason: "Menzilli sınıf çeşitliliğini artırır." },
+                { no: "21", name: "Spear Nomad #21", charClass: "Touring", culture: "Step", power: "30", src: "kart arka kısım-21.png", desc: "Mızraklı göçebe savaşçı.", designReason: "Hareketli silüet ve sade geometrik hatlar." },
+                { no: "23", name: "Crimson Hood #23", charClass: "Archer", culture: "Avrupa", power: "30", src: "kart arka kısım-23.png", desc: "Kırmızı pelerinli keskin nişancı.", designReason: "Kırmızı-koyu kontrastla hızlı ayırt edilir." },
+                { no: "25", name: "Shield Bearer #25", charClass: "Viking", culture: "İskandinav", power: "30", src: "kart arka kısım-25.png", desc: "Balta ve ahşap kalkanlı Viking.", designReason: "İskandinav kültür temalı seri parçası." },
+                { no: "26", name: "Grim Reaper #26", charClass: "Death", culture: "Gotik", power: "40", src: "kart arka kısım-26.png", desc: "Tırpanlı karanlık sınıf karakteri.", designReason: "Mor-siyah paletle yüksek riskli kart hissiyatı." },
+                { no: "28", name: "Frost Viking #28", charClass: "Viking", culture: "İskandinav", power: "30", src: "kart arka kısım-28.png", desc: "Çift elli baltalı kuzey savaşçısı.", designReason: "Sert hatlı vektör gölgelendirme denemesi." },
+                { no: "30", name: "Raid Captain #30", charClass: "Viking", culture: "İskandinav", power: "25", src: "kart arka kısım-30.png", desc: "Hızlı akın lideri.", designReason: "Takım içi sinerji karakteri." },
+                { no: "31", name: "Lunar Witch #31", charClass: "Wizard", culture: "Fantastik", power: "40", src: "kart arka kısım-31.png", desc: "Ay asalı destek büyücüsü.", designReason: "Pastel lila-mavi renk dengesi." },
+                { no: "33", name: "Star Cleric #33", charClass: "Wizard", culture: "Fantastik", power: "30", src: "kart arka kısım-33.png", desc: "İyileştirici büyü ustası.", designReason: "Yumuşak form diliyle destek rolü vurgusu." },
+                { no: "36", name: "Night Stalker #36", charClass: "Conspirator", culture: "Avrupa", power: "30", src: "kart arka kısım-36.png", desc: "İki hançerli gece savaşçısı.", designReason: "Koyu arka planda net kenar ışığı çalışması." },
+                { no: "38", name: "Blue Assassin #38", charClass: "Conspirator", culture: "Uzak Doğu", power: "35", src: "kart arka kısım-38.png", desc: "Hızlı suikastçı karakter.", designReason: "Lacivert-mavi tonlarla soğuk atmosfer." },
+                { no: "40", name: "Void Ninja #40", charClass: "Conspirator", culture: "Uzak Doğu", power: "40", src: "kart arka kısım-40.png", desc: "Maskeli gölge suikastçı.", designReason: "Minimalist siyah silüet ve parlak göz vurgusu." },
+                { no: "41", name: "Bard Scout #41", charClass: "Touring", culture: "Avrupa", power: "40", src: "kart arka kısım-41.png", desc: "Doğa dostu gezgin karakter.", designReason: "Canlı yeşil kart çerçevesiyle çeşitlilik." },
+                { no: "43", name: "Ghost Samurai #43", charClass: "Samurai", culture: "Japonya", power: "40", src: "kart arka kısım-43.png", desc: "Beyaz zırhlı katana ustası.", designReason: "Yüksek kontrastlı monokrom tasarım denemesi." },
+                { no: "48", name: "Crimson Samurai #48", charClass: "Samurai", culture: "Japonya", power: "40", src: "kart arka kısım-48.png", desc: "Kırmızı zırhlı samuray lideri.", designReason: "Serinin final ve en güçlü kartlarından biri." }
             ];
 
             function renderCharacters(filterClass = "Tümü") {
@@ -1346,17 +1341,19 @@
                     el.className = "flip-card aspect-[3/4] cursor-pointer group";
                     el.innerHTML = `
                         <div class="flip-card-inner rounded-3xl">
-                                    <button type="button" class="zoom-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-sky-500/95 hover:bg-sky-400 text-slate-950 border border-sky-200/60 shadow-lg shadow-sky-500/35 flex items-center justify-center transition transform hover:scale-105 z-10" title="Büyüt">
-                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                                            <circle cx="11" cy="11" r="6.5"/>
-                                            <path d="M20 20l-4.3-4.3" stroke-linecap="round"/>
-                                            <path d="M11 8.5v5M8.5 11h5" stroke-linecap="round"/>
-                                        </svg>
-                                    </button>
-                                    <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3 py-2 rounded-xl bg-black/75 backdrop-blur-md border border-white/10 pointer-events-none">
-                                        <span class="text-xs font-semibold text-white truncate">${c.charClass} #${c.no}</span>
-                                        <span class="text-[10px] text-purple-300 shrink-0 ml-2">Bilgi ↻</span>
-                                    </div>
+                            <!-- Ön Yüz (Karakter Kartı Görseli) -->
+                            <div class="flip-face rounded-3xl bg-[#0d0d11] border border-white/10 overflow-hidden shadow-xl">
+                                <img src="${c.src}" alt="${c.name}" class="w-full h-full object-cover" onerror="this.src='${fallback}'">
+                                <button type="button" class="zoom-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-sky-500/95 hover:bg-sky-400 text-slate-950 border border-sky-200/60 shadow-lg shadow-sky-500/35 flex items-center justify-center transition transform hover:scale-105 z-10" title="Büyüt">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                                        <circle cx="11" cy="11" r="6.5"/>
+                                        <path d="M20 20l-4.3-4.3" stroke-linecap="round"/>
+                                        <path d="M11 8.5v5M8.5 11h5" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                                <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3 py-2 rounded-xl bg-black/75 backdrop-blur-md border border-white/10 pointer-events-none">
+                                    <span class="text-xs font-semibold text-white truncate">${c.charClass} #${c.no}</span>
+                                    <span class="text-[10px] text-purple-300 shrink-0 ml-2">Bilgi ↻</span>
                                 </div>
                             </div>
                             <!-- Arka Yüz (Karakter Bilgisi & Neden Tasarlandı?) -->
