@@ -8,6 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
     <style>
         body {
             background-color: #050505;
@@ -63,9 +64,99 @@
         .flip-back {
             transform: rotateY(180deg);
         }
+        /* Özel Manyetik İmleç */
+        #custom-cursor {
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            transition: width 0.22s ease, height 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, opacity 0.2s ease;
+        }
+        @media (hover: none), (pointer: coarse) {
+            #custom-cursor { display: none !important; }
+        }
+        /* Siber Drone Maskot Animasyonu */
+        @keyframes droneFloat {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-9px) rotate(2deg); }
+        }
+        .drone-bob {
+            animation: droneFloat 3.4s ease-in-out infinite;
+        }
     </style>
 </head>
 <body class="bg-[#050505] text-white antialiased selection:bg-sky-500/30">
+
+    <!-- Özgürce Dolaşan Siber Drone Maskot (MK-Bot) -->
+    <div id="mascot-drone" class="fixed z-[115] select-none cursor-grab active:cursor-grabbing" style="left: 28px; top: 76vh; transition: left 2.2s cubic-bezier(0.22, 1, 0.36, 1), top 2.2s cubic-bezier(0.22, 1, 0.36, 1);">
+        <div id="mascot-bubble" class="hidden absolute -top-14 left-1/2 -translate-x-1/2 w-48 px-3 py-2 rounded-2xl bg-[#0e1018]/95 border border-sky-400/50 text-[11px] leading-snug text-sky-100 text-center shadow-[0_0_25px_rgba(56,189,248,0.28)] backdrop-blur-md pointer-events-none"></div>
+        <div class="drone-bob relative w-14 h-14 sm:w-16 sm:h-16 drop-shadow-[0_0_18px_rgba(56,189,248,0.55)]">
+            <svg viewBox="0 0 80 80" class="w-full h-full">
+                <!-- Yan Kanatlar / İticiler -->
+                <rect x="4" y="34" width="12" height="10" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+                <rect x="64" y="34" width="12" height="10" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+                <!-- Anten -->
+                <line x1="40" y1="16" x2="40" y2="7" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="40" cy="6" r="3" fill="#38bdf8"/>
+                <!-- Ana Gövde -->
+                <rect x="15" y="16" width="50" height="42" rx="18" fill="#0b1220" stroke="#38bdf8" stroke-width="2.5"/>
+                <!-- Ekran Vizörü -->
+                <rect x="22" y="25" width="36" height="20" rx="10" fill="#020617" stroke="#1e3a5f" stroke-width="1.5"/>
+                <!-- Fareyi Takip Eden Gözler -->
+                <g id="mascot-eyes">
+                    <circle cx="32" cy="35" r="4.2" fill="#38bdf8"/>
+                    <circle cx="48" cy="35" r="4.2" fill="#38bdf8"/>
+                </g>
+                <!-- Alt Enerji Işığı -->
+                <ellipse cx="40" cy="64" rx="11" ry="3.2" fill="#38bdf8" opacity="0.45"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Özel Manyetik İmleç -->
+    <div id="custom-cursor" class="fixed top-0 left-0 z-[150] w-5 h-5 rounded-full border border-sky-400/80 bg-sky-400/10 backdrop-blur-[1px] flex items-center justify-center opacity-0">
+        <span id="custom-cursor-label" class="text-[10px] font-semibold tracking-wide text-slate-950 whitespace-nowrap hidden"></span>
+    </div>
+
+    <!-- Ctrl+K Komuta Paleti (Hızlı Arama) -->
+    <div id="cmd-palette" class="fixed inset-0 z-[140] hidden bg-black/75 backdrop-blur-md flex items-start justify-center pt-20 sm:pt-28 px-4">
+        <div class="w-full max-w-xl rounded-3xl bg-[#0e0f15] border border-sky-500/30 shadow-[0_0_60px_rgba(56,189,248,0.18)] overflow-hidden">
+            <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
+                <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/>
+                </svg>
+                <input id="cmd-input" type="text" placeholder="Model, Game Asset, Afiş veya Karakter ara... (ESC kapatır)" class="w-full bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none">
+                <button id="cmd-close" type="button" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] text-gray-300 transition">ESC</button>
+            </div>
+            <div id="cmd-results" class="max-h-80 overflow-y-auto p-2 space-y-1"></div>
+        </div>
+    </div>
+
+    <!-- Arena Düello Modalı -->
+    <div id="arena-modal" class="fixed inset-0 z-[130] hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-3xl rounded-3xl bg-[#0d0d14] border border-purple-500/40 shadow-[0_0_60px_rgba(168,85,247,0.22)] p-5 sm:p-8 space-y-6">
+            <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+                <div>
+                    <span class="text-[10px] font-semibold uppercase tracking-widest text-purple-400">Mini Oyun • Strateji</span>
+                    <h3 class="text-xl sm:text-2xl font-bold text-white">Arena Düello</h3>
+                </div>
+                <button id="arena-close" type="button" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition">Kapat ✕</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center text-center">
+                <div id="arena-player-slot" class="p-4 rounded-2xl bg-sky-500/10 border border-sky-500/30 min-h-[210px] flex flex-col items-center justify-center gap-2"></div>
+                <div class="space-y-3">
+                    <div class="text-3xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-purple-400">VS</div>
+                    <button id="arena-fight-btn" type="button" class="w-full px-5 py-3 rounded-full bg-gradient-to-r from-purple-500 to-sky-500 hover:from-purple-400 hover:to-sky-400 text-white text-xs sm:text-sm font-bold shadow-lg shadow-purple-500/30 transition transform hover:scale-105 active:scale-95">
+                        Kapışmayı Başlat ⚔️
+                    </button>
+                    <div id="arena-result" class="text-xs font-semibold text-emerald-300 min-h-[20px]"></div>
+                </div>
+                <div id="arena-cpu-slot" class="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/30 min-h-[210px] flex flex-col items-center justify-center gap-2"></div>
+            </div>
+            <div class="space-y-2">
+                <div class="text-[11px] text-gray-400">Kendi savaşçını seç:</div>
+                <div id="arena-roster" class="flex gap-2 overflow-x-auto pb-2"></div>
+            </div>
+        </div>
+    </div>
 
     <!-- İnteraktif Kum Açılış İntrosu -->
     <div id="sand-intro-overlay" class="fixed inset-0 z-[120] overflow-hidden select-none">
@@ -128,6 +219,15 @@
             <a href="#models" class="px-4 py-2 rounded-full bg-white text-black text-xs sm:text-sm font-semibold hover:bg-gray-200 transition">
                 Portfolyoyu İncele
             </a>
+            <div class="flex items-center gap-2 ml-2">
+                <button id="cmd-open-btn" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs text-gray-200 transition" title="Hızlı Arama (Ctrl+K)">
+                    <span>Ara</span>
+                    <kbd class="px-1.5 py-0.5 rounded bg-black/50 text-[10px] text-sky-400 font-mono">Ctrl+K</kbd>
+                </button>
+                <button id="sound-toggle-btn" type="button" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs text-gray-200 transition" title="Ses Efektleri Aç/Kapat">
+                    🔇 Ses: Kapalı
+                </button>
+            </div>
         </div>
     </header>
 
@@ -372,8 +472,13 @@
                     </div>
                     <span class="text-xs text-purple-300/80 uppercase tracking-wider shrink-0">Bireysel • Strateji Oyunu Serisi</span>
                 </div>
-                <!-- Sınıf Filtre Butonları -->
-                <div id="char-filters" class="flex flex-wrap gap-2 mb-8"></div>
+                <!-- Sınıf Filtre Butonları & Arena Düello -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-8">
+                    <div id="char-filters" class="flex flex-wrap gap-2"></div>
+                    <button id="arena-open-btn" type="button" class="px-4 py-2 rounded-full bg-gradient-to-r from-purple-600 to-sky-500 hover:from-purple-500 hover:to-sky-400 text-white text-xs font-semibold shadow-lg shadow-purple-500/25 transition transform hover:scale-105">
+                        ⚔️ Arena Düello (Mini Oyun)
+                    </button>
+                </div>
                 <div id="character-cards-container" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
             </div>
         </div>
@@ -457,6 +562,112 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", () => {
+            // --- ÖZEL MANYETİK İMLEÇ ---
+            const customCursor = document.getElementById("custom-cursor");
+            const customCursorLabel = document.getElementById("custom-cursor-label");
+            if (customCursor && customCursorLabel) {
+                window.addEventListener("mousemove", (e) => {
+                    customCursor.style.left = `${e.clientX}px`;
+                    customCursor.style.top = `${e.clientY}px`;
+                    customCursor.style.opacity = "1";
+
+                    const target = e.target;
+                    if (target && target.closest("canvas")) {
+                        customCursor.className = "fixed top-0 left-0 z-[150] px-3 h-7 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center opacity-100 pointer-events-none";
+                        customCursorLabel.textContent = "360° Çevir";
+                        customCursorLabel.classList.remove("hidden");
+                    } else if (target && target.closest(".zoom-btn")) {
+                        customCursor.className = "fixed top-0 left-0 z-[150] px-3 h-7 rounded-full bg-emerald-400 text-slate-950 flex items-center justify-center opacity-100 pointer-events-none";
+                        customCursorLabel.textContent = "Büyüt";
+                        customCursorLabel.classList.remove("hidden");
+                    } else if (target && target.closest(".flip-card")) {
+                        customCursor.className = "fixed top-0 left-0 z-[150] px-3 h-7 rounded-full bg-purple-400 text-slate-950 flex items-center justify-center opacity-100 pointer-events-none";
+                        customCursorLabel.textContent = "İncele";
+                        customCursorLabel.classList.remove("hidden");
+                    } else {
+                        customCursor.className = "fixed top-0 left-0 z-[150] w-5 h-5 rounded-full border border-sky-400/80 bg-sky-400/10 backdrop-blur-[1px] flex items-center justify-center opacity-100 pointer-events-none";
+                        customCursorLabel.classList.add("hidden");
+                    }
+                });
+                document.addEventListener("mouseleave", () => {
+                    customCursor.style.opacity = "0";
+                });
+            }
+
+            // --- TONE.JS CANLI SES TASARIMI & AMBIENT ARKA PLAN MÜZİĞİ ---
+            let soundEnabled = false;
+            let uiSynth = null;
+            let ambientLoop = null;
+            let ambientSynth = null;
+            const soundToggleBtn = document.getElementById("sound-toggle-btn");
+            function playUiSound(note = "C5", dur = "16n", vol = -18) {
+                if (!soundEnabled || typeof Tone === "undefined") return;
+                try {
+                    if (!uiSynth) {
+                        uiSynth = new Tone.Synth({
+                            oscillator: { type: "sine" },
+                            envelope: { attack: 0.005, decay: 0.1, sustain: 0.02, release: 0.12 }
+                        }).toDestination();
+                    }
+                    uiSynth.volume.value = vol;
+                    uiSynth.triggerAttackRelease(note, dur);
+                } catch (err) {}
+            }
+            function startAmbientMusic() {
+                if (typeof Tone === "undefined") return;
+                try {
+                    if (!ambientSynth) {
+                        const reverb = new Tone.Reverb({ decay: 5, wet: 0.65 }).toDestination();
+                        ambientSynth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: "triangle" },
+                            envelope: { attack: 1.4, decay: 0.8, sustain: 0.5, release: 3.0 }
+                        }).connect(reverb);
+                        ambientSynth.volume.value = -24;
+                        const chords = [
+                            ["A3", "C4", "E4", "B4"],
+                            ["F3", "A3", "C4", "E4"],
+                            ["G3", "B3", "D4", "G4"],
+                            ["E3", "G3", "B3", "D4"]
+                        ];
+                        let chordIdx = 0;
+                        ambientLoop = new Tone.Loop((time) => {
+                            ambientSynth.triggerAttackRelease(chords[chordIdx], "2m", time);
+                            chordIdx = (chordIdx + 1) % chords.length;
+                        }, "2m");
+                    }
+                    if (Tone.Transport.state !== "started") {
+                        Tone.Transport.bpm.value = 60;
+                        Tone.Transport.start();
+                    }
+                    if (ambientLoop.state !== "started") {
+                        ambientLoop.start(0);
+                    }
+                } catch (err) {}
+            }
+            function stopAmbientMusic() {
+                try {
+                    if (ambientLoop && ambientLoop.state === "started") {
+                        ambientLoop.stop();
+                    }
+                } catch (err) {}
+            }
+            if (soundToggleBtn) {
+                soundToggleBtn.addEventListener("click", async () => {
+                    if (typeof Tone !== "undefined") {
+                        try { await Tone.start(); } catch (err) {}
+                    }
+                    soundEnabled = !soundEnabled;
+                    soundToggleBtn.textContent = soundEnabled ? "🔊 Müzik & Ses: Açık" : "🔇 Ses: Kapalı";
+                    soundToggleBtn.classList.toggle("border-sky-400/60", soundEnabled);
+                    if (soundEnabled) {
+                        startAmbientMusic();
+                        playUiSound("E5", "16n", -16);
+                    } else {
+                        stopAmbientMusic();
+                    }
+                });
+            }
+
             // 0. İNTERAKTİF KUM AÇILIŞ İNTROSU
             try {
                 const introOverlay = document.getElementById("sand-intro-overlay");
@@ -956,7 +1167,7 @@
                 { id: 6, title: "Ergonomik Oyuncu Faresi", tag: "Hard Surface / Product", format: ".GLB (glTF 2.0)", desc: "Akıcı yüzey topolojisine ve modern kavisli forma sahip kablosuz oyuncu faresi 3D ürün tasarımı.", defaultGlb: "Fare.glb", defaultRender: "Fare.png", fallbackRender: "Fare.jpg" }
             ];
 
-            function initGlbViewer(canvas, placeholder, zInBtn, zOutBtn, defaultUrl) {
+            function initGlbViewer(canvas, placeholder, zInBtn, zOutBtn, defaultUrl, opts = {}) {
                 if (!canvas || typeof THREE === "undefined" || typeof THREE.GLTFLoader === "undefined") return;
                 const container = canvas.parentElement;
                 const getSize = () => ({
@@ -1006,6 +1217,46 @@
                 const holder = new THREE.Group();
                 scene.add(holder);
                 const loader = new THREE.GLTFLoader();
+                let autoRotate = true;
+                let isWireframe = false;
+
+                if (opts.wireBtn) {
+                    opts.wireBtn.addEventListener("click", () => {
+                        isWireframe = !isWireframe;
+                        playUiSound(isWireframe ? "G5" : "C5", "32n", -18);
+                        opts.wireBtn.classList.toggle("bg-sky-500", isWireframe);
+                        opts.wireBtn.classList.toggle("text-slate-950", isWireframe);
+                        holder.traverse((obj) => {
+                            if (obj.isMesh && obj.material) {
+                                if (Array.isArray(obj.material)) obj.material.forEach(mat => mat.wireframe = isWireframe);
+                                else obj.material.wireframe = isWireframe;
+                            }
+                        });
+                    });
+                }
+                if (opts.spinBtn) {
+                    opts.spinBtn.addEventListener("click", () => {
+                        autoRotate = !autoRotate;
+                        playUiSound("D5", "32n", -20);
+                        opts.spinBtn.textContent = autoRotate ? "⏸" : "▶";
+                    });
+                }
+                if (opts.lightBtn) {
+                    const presets = [
+                        { name: "Stüdyo", dCol: 0xffffff, fCol: 0x38bdf8, dInt: 1.1, fInt: 0.5 },
+                        { name: "Neon", dCol: 0xa855f7, fCol: 0x06b6d4, dInt: 1.4, fInt: 1.1 },
+                        { name: "Gün Batımı", dCol: 0xfb923c, fCol: 0x6366f1, dInt: 1.3, fInt: 0.7 }
+                    ];
+                    let pIdx = 0;
+                    opts.lightBtn.addEventListener("click", () => {
+                        pIdx = (pIdx + 1) % presets.length;
+                        const p = presets[pIdx];
+                        dLight.color.setHex(p.dCol); dLight.intensity = p.dInt;
+                        fLight.color.setHex(p.fCol); fLight.intensity = p.fInt;
+                        opts.lightBtn.textContent = p.name;
+                        playUiSound("A5", "32n", -18);
+                    });
+                }
 
                 const loadUrl = (url) => {
                     if (!url) return;
@@ -1024,6 +1275,17 @@
                             model.scale.setScalar(scale);
                             model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
                             holder.add(model);
+                            if (opts.statsEl) {
+                                let tris = 0, verts = 0;
+                                model.traverse((obj) => {
+                                    if (obj.isMesh && obj.geometry) {
+                                        const g = obj.geometry;
+                                        verts += g.attributes.position ? g.attributes.position.count : 0;
+                                        tris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
+                                    }
+                                });
+                                opts.statsEl.textContent = `${Math.round(tris).toLocaleString("tr-TR")} Tri · ${verts.toLocaleString("tr-TR")} Vert`;
+                            }
                             updateViewerSize();
                             if (placeholder) placeholder.classList.add("hidden");
                         }, undefined, () => {});
@@ -1088,7 +1350,7 @@
                 function animate() {
                     requestAnimationFrame(animate);
                     updateViewerSize();
-                    if (!isDragging) {
+                    if (!isDragging && autoRotate) {
                         holder.rotation.y += 0.003;
                     }
                     renderer.render(scene, camera);
@@ -1110,9 +1372,16 @@
                                     <span class="text-xs font-semibold text-sky-400 uppercase tracking-wider mb-1">Model ${m.id}</span>
                                     <span class="text-sm text-gray-400">${m.defaultGlb ? m.defaultGlb : "Yakında eklenecek"}</span>
                                 </div>
-                                <div class="absolute bottom-4 right-4 flex items-center gap-2 z-10">
-                                    <button id="glb-zin-${m.id}" class="w-9 h-9 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-base font-bold transition">+</button>
-                                    <button id="glb-zout-${m.id}" class="w-9 h-9 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-base font-bold transition">−</button>
+                                <div class="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 z-10">
+                                    <div class="flex items-center gap-1.5">
+                                        <button id="glb-wire-${m.id}" type="button" class="px-2.5 py-1.5 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-[10px] font-semibold transition" title="Tel Kafes (Topoloji)">Wireframe</button>
+                                        <button id="glb-light-${m.id}" type="button" class="px-2.5 py-1.5 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-sky-300 text-[10px] font-semibold transition" title="Işık Atmosferi Değiştir">Stüdyo</button>
+                                        <button id="glb-spin-${m.id}" type="button" class="w-7 h-7 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-[10px] transition" title="Döndürmeyi Durdur/Başlat">⏸</button>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button id="glb-zin-${m.id}" class="w-9 h-9 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-base font-bold transition">+</button>
+                                        <button id="glb-zout-${m.id}" class="w-9 h-9 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-base font-bold transition">−</button>
+                                    </div>
                                 </div>
                             </div>
                             <div class="relative w-full h-64 sm:h-80 lg:h-[360px] rounded-2xl bg-[#060608] border border-white/10 overflow-hidden flex items-center justify-center group">
@@ -1132,6 +1401,7 @@
                             <div class="p-4 rounded-2xl bg-black/40 border border-white/5 text-xs text-gray-400 space-y-2">
                                 <div class="flex justify-between"><span>Model No</span><span class="text-white font-medium">#${String(m.id).padStart(2, "0")}</span></div>
                                 <div class="flex justify-between"><span>Format</span><span class="text-white font-medium">${m.format}</span></div>
+                                <div class="flex justify-between"><span>Topoloji</span><span id="glb-stats-${m.id}" class="text-sky-400 font-mono">Yükleniyor...</span></div>
                                 <div class="flex justify-between"><span>Durum</span><span class="text-emerald-400 font-medium">${m.defaultGlb ? "Hazır" : "Bekleniyor"}</span></div>
                             </div>
                         </div>
@@ -1142,7 +1412,12 @@
                     const glbPlaceholder = card.querySelector(`#glb-placeholder-${m.id}`);
                     const glbZin = card.querySelector(`#glb-zin-${m.id}`);
                     const glbZout = card.querySelector(`#glb-zout-${m.id}`);
-                    initGlbViewer(glbCanvas, glbPlaceholder, glbZin, glbZout, m.defaultGlb);
+                    initGlbViewer(glbCanvas, glbPlaceholder, glbZin, glbZout, m.defaultGlb, {
+                        wireBtn: card.querySelector(`#glb-wire-${m.id}`),
+                        lightBtn: card.querySelector(`#glb-light-${m.id}`),
+                        spinBtn: card.querySelector(`#glb-spin-${m.id}`),
+                        statsEl: card.querySelector(`#glb-stats-${m.id}`)
+                    });
 
                     const rImg = card.querySelector(`#render-img-${m.id}`);
                     const rText = card.querySelector(`#render-text-${m.id}`);
@@ -1186,9 +1461,16 @@
                                     <span class="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-1">Game Asset ${m.id}</span>
                                     <span class="text-sm text-gray-400">${m.defaultGlb ? m.defaultGlb : "Yakında eklenecek"}</span>
                                 </div>
-                                <div class="absolute bottom-4 right-4 flex items-center gap-2 z-10">
-                                    <button id="ga-zin-${m.id}" class="w-9 h-9 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-base font-bold transition">+</button>
-                                    <button id="ga-zout-${m.id}" class="w-9 h-9 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-base font-bold transition">−</button>
+                                <div class="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 z-10">
+                                    <div class="flex items-center gap-1.5">
+                                        <button id="ga-wire-${m.id}" type="button" class="px-2.5 py-1.5 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-[10px] font-semibold transition" title="Tel Kafes (Topoloji)">Wireframe</button>
+                                        <button id="ga-light-${m.id}" type="button" class="px-2.5 py-1.5 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-emerald-300 text-[10px] font-semibold transition" title="Işık Atmosferi Değiştir">Stüdyo</button>
+                                        <button id="ga-spin-${m.id}" type="button" class="w-7 h-7 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-[10px] transition" title="Döndürmeyi Durdur/Başlat">⏸</button>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button id="ga-zin-${m.id}" class="w-9 h-9 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-base font-bold transition">+</button>
+                                        <button id="ga-zout-${m.id}" class="w-9 h-9 rounded-full bg-black/75 border border-white/15 hover:bg-white/20 text-white text-base font-bold transition">−</button>
+                                    </div>
                                 </div>
                             </div>
                             <div class="relative w-full h-64 sm:h-80 lg:h-[360px] rounded-2xl bg-[#060608] border border-white/10 overflow-hidden flex items-center justify-center group">
@@ -1208,6 +1490,7 @@
                             <div class="p-4 rounded-2xl bg-black/40 border border-white/5 text-xs text-gray-400 space-y-2">
                                 <div class="flex justify-between"><span>Asset No</span><span class="text-white font-medium">#${String(m.id).padStart(2, "0")}</span></div>
                                 <div class="flex justify-between"><span>Format</span><span class="text-white font-medium">${m.format}</span></div>
+                                <div class="flex justify-between"><span>Topoloji</span><span id="ga-stats-${m.id}" class="text-emerald-400 font-mono">Yükleniyor...</span></div>
                                 <div class="flex justify-between"><span>Durum</span><span class="text-emerald-400 font-medium">${m.defaultGlb ? "Hazır" : "Bekleniyor"}</span></div>
                             </div>
                         </div>
@@ -1218,7 +1501,12 @@
                     const gaPlaceholder = card.querySelector(`#ga-placeholder-${m.id}`);
                     const gaZin = card.querySelector(`#ga-zin-${m.id}`);
                     const gaZout = card.querySelector(`#ga-zout-${m.id}`);
-                    initGlbViewer(gaCanvas, gaPlaceholder, gaZin, gaZout, m.defaultGlb);
+                    initGlbViewer(gaCanvas, gaPlaceholder, gaZin, gaZout, m.defaultGlb, {
+                        wireBtn: card.querySelector(`#ga-wire-${m.id}`),
+                        lightBtn: card.querySelector(`#ga-light-${m.id}`),
+                        spinBtn: card.querySelector(`#ga-spin-${m.id}`),
+                        statsEl: card.querySelector(`#ga-stats-${m.id}`)
+                    });
 
                     const rImg = card.querySelector(`#ga-render-img-${m.id}`);
                     const rText = card.querySelector(`#ga-render-text-${m.id}`);
@@ -1474,6 +1762,126 @@
             }
             renderCharacters("Tümü");
 
+            // --- 24 KARTLIK "ARENA DÜELLO" MİNİ OYUNU ---
+            const arenaModal = document.getElementById("arena-modal");
+            const arenaOpenBtn = document.getElementById("arena-open-btn");
+            const arenaCloseBtn = document.getElementById("arena-close");
+            const arenaFightBtn = document.getElementById("arena-fight-btn");
+            const arenaPlayerSlot = document.getElementById("arena-player-slot");
+            const arenaCpuSlot = document.getElementById("arena-cpu-slot");
+            const arenaRoster = document.getElementById("arena-roster");
+            const arenaResult = document.getElementById("arena-result");
+            let selectedHero = charactersData[0];
+
+            function renderArenaSlot(slot, c, label) {
+                if (!slot || !c) return;
+                slot.innerHTML = `
+                    <span class="text-[10px] uppercase tracking-wider text-gray-400">${label}</span>
+                    <div class="w-16 h-16 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-lg font-bold text-white">#${c.no}</div>
+                    <div class="text-sm font-bold text-white">${c.name}</div>
+                    <div class="text-[11px] text-purple-300">${c.charClass} · Güç: <span class="text-sky-400 font-mono font-bold">${c.power}</span></div>
+                `;
+            }
+
+            if (arenaRoster && arenaOpenBtn && arenaModal) {
+                charactersData.forEach((c) => {
+                    const chip = document.createElement("button");
+                    chip.type = "button";
+                    chip.className = "shrink-0 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-purple-500/30 border border-white/10 text-xs text-gray-200 transition";
+                    chip.textContent = `#${c.no} ${c.charClass} (${c.power})`;
+                    chip.addEventListener("click", () => {
+                        selectedHero = c;
+                        renderArenaSlot(arenaPlayerSlot, selectedHero, "Senin Kartın");
+                        arenaResult.textContent = "";
+                        playUiSound("D5", "32n", -18);
+                    });
+                    arenaRoster.appendChild(chip);
+                });
+                renderArenaSlot(arenaPlayerSlot, selectedHero, "Senin Kartın");
+                renderArenaSlot(arenaCpuSlot, charactersData[charactersData.length - 1], "Rakip Kart");
+
+                arenaOpenBtn.addEventListener("click", () => {
+                    arenaModal.classList.remove("hidden");
+                    playUiSound("E5", "16n", -16);
+                });
+                arenaCloseBtn.addEventListener("click", () => arenaModal.classList.add("hidden"));
+                arenaModal.addEventListener("click", (e) => { if (e.target === arenaModal) arenaModal.classList.add("hidden"); });
+
+                arenaFightBtn.addEventListener("click", () => {
+                    const cpu = charactersData[Math.floor(Math.random() * charactersData.length)];
+                    renderArenaSlot(arenaCpuSlot, cpu, "Rakip Kart");
+                    const pScore = Number(selectedHero.power) + Math.floor(Math.random() * 12);
+                    const cScore = Number(cpu.power) + Math.floor(Math.random() * 12);
+                    if (pScore > cScore) {
+                        arenaResult.textContent = `Kazandın! (${pScore} vs ${cScore}) 🏆`;
+                        arenaResult.className = "text-xs font-semibold text-emerald-400";
+                        playUiSound("G5", "8n", -14);
+                    } else if (pScore < cScore) {
+                        arenaResult.textContent = `Kaybettin! (${pScore} vs ${cScore})`;
+                        arenaResult.className = "text-xs font-semibold text-rose-400";
+                        playUiSound("A3", "8n", -14);
+                    } else {
+                        arenaResult.textContent = `Berabere! (${pScore} vs ${cScore})`;
+                        arenaResult.className = "text-xs font-semibold text-sky-400";
+                        playUiSound("C5", "8n", -14);
+                    }
+                });
+            }
+
+            // --- CTRL + K HIZLI ARAMA / KOMUTA PALETİ ---
+            const cmdPalette = document.getElementById("cmd-palette");
+            const cmdInput = document.getElementById("cmd-input");
+            const cmdResults = document.getElementById("cmd-results");
+            const cmdOpenBtn = document.getElementById("cmd-open-btn");
+            const cmdCloseBtn = document.getElementById("cmd-close");
+
+            const searchIndex = [
+                ...modelsData.map(m => ({ label: m.title, group: "3D Model", href: "#models" })),
+                ...gameAssetsData.map(g => ({ label: g.title, group: "Game Asset", href: "#game-assets" })),
+                ...postersData.map(p => ({ label: p.title, group: "Afiş", href: "#personal-works" })),
+                ...charactersData.map(c => ({ label: `${c.name} (${c.charClass})`, group: "Karakter Kartı", href: "#personal-works" }))
+            ];
+
+            function renderCmdResults(q = "") {
+                if (!cmdResults) return;
+                const term = q.trim().toLowerCase();
+                const matches = searchIndex.filter(i => i.label.toLowerCase().includes(term) || i.group.toLowerCase().includes(term)).slice(0, 14);
+                cmdResults.innerHTML = matches.length === 0
+                    ? `<div class="p-4 text-center text-xs text-gray-500">Sonuç bulunamadı.</div>`
+                    : "";
+                matches.forEach(item => {
+                    const a = document.createElement("a");
+                    a.href = item.href;
+                    a.className = "flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-sky-500/15 text-sm text-gray-200 transition";
+                    a.innerHTML = `<span>${item.label}</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-sky-300">${item.group}</span>`;
+                    a.addEventListener("click", () => {
+                        cmdPalette.classList.add("hidden");
+                        playUiSound("C5", "32n", -18);
+                    });
+                    cmdResults.appendChild(a);
+                });
+            }
+
+            const openCmd = () => {
+                if (!cmdPalette) return;
+                cmdPalette.classList.remove("hidden");
+                cmdInput.value = "";
+                renderCmdResults("");
+                setTimeout(() => cmdInput.focus(), 40);
+            };
+            if (cmdOpenBtn) cmdOpenBtn.addEventListener("click", openCmd);
+            if (cmdCloseBtn) cmdCloseBtn.addEventListener("click", () => cmdPalette.classList.add("hidden"));
+            if (cmdPalette) cmdPalette.addEventListener("click", (e) => { if (e.target === cmdPalette) cmdPalette.classList.add("hidden"); });
+            if (cmdInput) cmdInput.addEventListener("input", (e) => renderCmdResults(e.target.value));
+            window.addEventListener("keydown", (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                    e.preventDefault();
+                    openCmd();
+                } else if (e.key === "Escape" && cmdPalette && !cmdPalette.classList.contains("hidden")) {
+                    cmdPalette.classList.add("hidden");
+                }
+            });
+
             // 7. İLETİŞİM FORMU
             const cForm = document.getElementById("contact-form");
             const cSuccess = document.getElementById("contact-success");
@@ -1483,6 +1891,97 @@
                     cSuccess.classList.remove("hidden");
                     cForm.reset();
                 });
+            }
+
+            // --- ÖZGÜRCE DOLAŞAN SİBER DRONE MASKOT (MK-Bot) ---
+            const mascot = document.getElementById("mascot-drone");
+            const mascotEyes = document.getElementById("mascot-eyes");
+            const mascotBubble = document.getElementById("mascot-bubble");
+            if (mascot && mascotEyes && mascotBubble) {
+                const quotes = [
+                    "Merhaba! Ben MK-Bot 🤖",
+                    "3D modelleri 360° çevirebilirsin!",
+                    "Wireframe butonuna basıp topolojiyi gör!",
+                    "Ctrl + K ile hızlı arama yapabilirsin!",
+                    "24 kartlık Arena Düello'yu denedin mi?",
+                    "Beni sürükleyip istediğin yere bırak!"
+                ];
+                let bubbleTimer = null;
+                let draggingDrone = false;
+                let dragOffsetX = 0, dragOffsetY = 0;
+
+                const showMascotMsg = (text, ms = 3600) => {
+                    mascotBubble.textContent = text;
+                    mascotBubble.classList.remove("hidden");
+                    if (bubbleTimer) clearTimeout(bubbleTimer);
+                    bubbleTimer = setTimeout(() => mascotBubble.classList.add("hidden"), ms);
+                };
+
+                // Gözler fare imlecini takip eder
+                window.addEventListener("mousemove", (e) => {
+                    const rect = mascot.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    const dx = e.clientX - cx;
+                    const dy = e.clientY - cy;
+                    const angle = Math.atan2(dy, dx);
+                    const dist = Math.min(3.2, Math.hypot(dx, dy) / 55);
+                    mascotEyes.setAttribute("transform", `translate(${(Math.cos(angle) * dist).toFixed(2)}, ${(Math.sin(angle) * dist).toFixed(2)})`);
+                });
+
+                // Rastgele dolaşma
+                const roamDrone = () => {
+                    if (draggingDrone) return;
+                    const pad = 28;
+                    const maxX = Math.max(pad, window.innerWidth - 96);
+                    const maxY = Math.max(90, window.innerHeight - 120);
+                    const nx = pad + Math.random() * (maxX - pad);
+                    const ny = 90 + Math.random() * (maxY - 90);
+                    mascot.style.left = `${nx}px`;
+                    mascot.style.top = `${ny}px`;
+                };
+                setInterval(roamDrone, 6500);
+
+                // Tıklayınca konuşur ve zıplar
+                mascot.addEventListener("click", () => {
+                    if (draggingDrone) return;
+                    const msg = quotes[Math.floor(Math.random() * quotes.length)];
+                    showMascotMsg(msg);
+                    playUiSound("G5", "32n", -18);
+                });
+
+                // Sürükle-bırak
+                const startDroneDrag = (x, y) => {
+                    draggingDrone = true;
+                    mascot.style.transition = "none";
+                    const rect = mascot.getBoundingClientRect();
+                    dragOffsetX = x - rect.left;
+                    dragOffsetY = y - rect.top;
+                };
+                const moveDroneDrag = (x, y) => {
+                    if (!draggingDrone) return;
+                    mascot.style.left = `${Math.max(8, Math.min(window.innerWidth - 72, x - dragOffsetX))}px`;
+                    mascot.style.top = `${Math.max(64, Math.min(window.innerHeight - 72, y - dragOffsetY))}px`;
+                };
+                const endDroneDrag = () => {
+                    if (!draggingDrone) return;
+                    draggingDrone = false;
+                    mascot.style.transition = "left 2.2s cubic-bezier(0.22, 1, 0.36, 1), top 2.2s cubic-bezier(0.22, 1, 0.36, 1)";
+                };
+
+                mascot.addEventListener("mousedown", (e) => { startDroneDrag(e.clientX, e.clientY); });
+                window.addEventListener("mousemove", (e) => { moveDroneDrag(e.clientX, e.clientY); });
+                window.addEventListener("mouseup", endDroneDrag);
+                mascot.addEventListener("touchstart", (e) => {
+                    if (e.touches.length === 1) startDroneDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: true });
+                window.addEventListener("touchmove", (e) => {
+                    if (e.touches.length === 1) moveDroneDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: true });
+                window.addEventListener("touchend", endDroneDrag);
+
+                // Bölüme göre küçük selamlar
+                setTimeout(() => showMascotMsg("Merhaba! Ben MK-Bot, tıklayarak beni konuşturabilirsin 🤖", 4500), 2500);
             }
         });
     </script>
