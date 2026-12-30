@@ -1984,6 +1984,22 @@
                 setTimeout(() => showMascotMsg("Merhaba! Ben MK-Bot, tıklayarak beni konuşturabilirsin 🤖", 4500), 2500);
             }
         });
-    </script>
+    </script> <!-- GSAP Ana Kütüphanesi ve Kaydırma Eklentisi -->
+<!-- GSAP Ana Kütüphanesi ve Kaydırma Eklentisi -->
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<!-- Animasyon Kodların -->
+<script>
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Örnek: Sayfadaki başlıklar yumuşakça yukarı kayarak belirsin
+  gsap.from("h1, h2", {
+    y: 40,
+    opacity: 0,
+    duration: 1,
+    stagger: 0.2
+  });
+</script>
+
 </body>
 </html>
